@@ -1,6 +1,6 @@
 # Reelmend
 
-A Windows desktop app in Rust that repairs MP4 and MOV videos, mostly ones undeleted with a recovery tool. The folder is still called `video-repair`; the app, crate and program are `reelmend`.
+A Windows desktop app in Rust that repairs MP4 and MOV videos, mostly ones undeleted with a recovery tool.
 
 The reasons behind the behaviour are in [the design document](docs/superpowers/specs/2026-12-27-video-repair-design.md). Read it before changing what the app does, and update it when you do.
 
