@@ -1,0 +1,31 @@
+[package]
+name = "reelmend"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "persistence", "system_fonts"] }
+rfd = { version = "0.18", default-features = false }
+rust_h264 = "0.6"
+rust_h265 = "0.5"
+symphonia = { version = "0.6", default-features = false, features = ["aac"] }
+
+[dev-dependencies]
+windows = { version = "0.101.0", features = ["Win32_Media_MediaFoundation", "Win32_System_Com", "Win32_Foundation"] }
+
+# The decoders are far too slow without optimisation, even for tests.
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+
+# Copies with small patches (search them for "reelmend patch"). The video
+# decoders hide damage inside a picture; the sound decoder doesn't say how long
+# a frame is.
+[patch.crates-io]
+rust_h264 = { path = "vendor/rust_h264" }
+rust_h265 = { path = "vendor/rust_h265" }
+symphonia-codec-aac = { path = "vendor/symphonia-codec-aac" }
+
+[profile.release]
+lto = "thin"
