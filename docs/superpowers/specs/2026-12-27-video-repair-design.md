@@ -63,7 +63,7 @@ Each dropped file is checked at once and gets one of these results:
 | Can be repaired | Index present, or found elsewhere in the file. Shows the length that can be saved. |
 | Needs a healthy clip | Index lost or unusable. |
 | Nothing to save | No real footage found. No file is written. |
-| Can't be read | Not an MP4/MOV, or can't be opened. Says which. |
+| Can't be read | The file can't be opened. Says why. A file that isn't a video at all shows as "Needs a healthy clip", and then as having no footage. |
 
 Checking is quick **(my call)**: it reads the structure of every frame but only test-decodes a sample, so the length it shows is an estimate ("about 3:12"). Repairing decodes everything, and its result shows the exact length.
 
@@ -87,7 +87,7 @@ Sound frames are checked the same way with the AAC decoder.
 
 ### Repairing without an index
 
-1. Ask for a healthy clip from the same phone, recorded with the same settings. One clip can be used for several files.
+1. Ask for a healthy clip from the same phone, recorded with the same settings. A chosen clip is also filled in for other waiting files of the same type (MP4 or MOV), since those usually come from the same phone.
 2. Take the decoder settings, frame rate and track layout from it.
 3. Scan the broken file for video and sound frames, skipping anything that isn't real footage.
 4. Save each unbroken stretch as its own video, with its own index (the user's choice). A stretch ends wherever something had to be skipped or the next frame doesn't follow from the last. Without an index, footage from another video off the same phone looks just as real, so the app never joins stretches and leaves it to the user to judge which belong.
@@ -107,20 +107,24 @@ Which way up a video was filmed is stored in the index, so it is lost too. The a
 
 ### The window
 
-One window. Drag files in or use "Add files". Checking and repairing run in the background with progress and Cancel.
+One window. Drag files in or use "Add videos…". Checking and repairing run in the background with progress and Cancel.
 
 ```
 ┌ Reelmend ─────────────────────────────────────────────────┐
-│ [Add files]   Save to: D:\Repaired  [Change…]             │
+│ [Add videos…]  or drag them into this window              │
+│ Save repaired videos: [Change…]  next to each original    │
 ├───────────────────────────────────────────────────────────┤
-│ holiday.mp4       Can be repaired: about 3:12 of 4:50     │
-│                   1:05–2:43 is not from this video        │
-│ VID_0042.mov      Needs a healthy clip from the same phone│
-│                   Its index is missing     [Choose clip…] │
-│ Video 0007.mp4    Nothing to save                         │
-│                   No video data after the first 2 MB      │
+│ holiday.mp4                                      [Remove] │
+│ Can be repaired: about 3:12 of 4:50.                      │
+│                                                           │
+│ IMG_0042.MOV                                     [Remove] │
+│ Ready to repair.                                          │
+│ Healthy clip: beach.MOV [Choose clip…] Rotate: [90° right]│
+│                                                           │
+│ WP_0007.mp4                                      [Remove] │
+│ Looks fine. This was a quick check.         [Check fully] │
 ├───────────────────────────────────────────────────────────┤
-│                                          [Repair 1 file]  │
+│ [Repair 2 videos]  Your originals are never changed.      │
 └───────────────────────────────────────────────────────────┘
 ```
 
@@ -147,13 +151,15 @@ The copies are in `vendor`. The patches are a few lines each, marked "reelmend p
 
 ### Build setup
 
-This computer has no Microsoft C++ build tools, so the project uses Rust's self-contained GNU toolchain (`rust-toolchain.toml`), Rust's own linker, and a small stand-in for one missing GNU tool (`tools/dlltool`). `setup.ps1` prepares a computer and says why. With the Microsoft tools installed, all three could go.
+The project was started on a computer without Microsoft's C++ build tools, so it uses Rust's self-contained GNU toolchain (`rust-toolchain.toml`), Rust's own linker, and a small stand-in for one missing GNU tool (`tools/dlltool`). `setup.ps1` prepares a computer and says why. With the Microsoft tools installed, all three could go.
 
 ## Room for deep mode
 
 The part that decides "is this real footage, and does it follow what came before?" must not know where the bytes came from. This version gives it a file; deep mode will give it a drive or image. Nothing else is built for deep mode now.
 
 ## Order of work
+
+Steps 3 and 4 are done. Steps 1 and 2 wait for the user's files.
 
 1. **Try the decoders on real clips from both phones.** This is the biggest risk. A decoder passes if it decodes the clips correctly and at least as fast as they play **(my call)**. If a Rust decoder can't do that, stop and agree on a fallback with the user; FFmpeg is the likely one.
 2. **Check the user's real broken files** to see how many have lost their index.

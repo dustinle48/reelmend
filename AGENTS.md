@@ -74,4 +74,11 @@ Words used in the code:
 - Tested only on generated clips. No real file from the target phones (an old Nokia Windows Phone and an iPhone 7) has been tried yet, and results haven't been compared with untrunc.
 - untrunc is GPL. Compare results with it, but never copy its code.
 - Searching a drive ("deep mode") is a separate project for later. Don't build parts of it now.
-- The code is on GitHub at dustinle48/reelmend, which is public. Don't commit or push unless asked.
+- The code is on GitHub at dustinle48/reelmend. Don't commit or push unless asked.
+
+## Keep private things out of git
+
+The repository is public.
+
+- No Windows user names, full paths from someone's computer, work email addresses, or phone videos, not even in examples and tests. Search the staged changes for them before committing.
+- Commit with the owner's GitHub no-reply address, the one in `git log`. The email in the global git settings may be a work address.
