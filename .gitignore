@@ -1,1 +1,3 @@
 target/
+# Written by setup.ps1, different on each computer.
+.cargo/config.toml

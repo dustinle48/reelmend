@@ -147,7 +147,7 @@ The copies are in `vendor`. The patches are a few lines each, marked "reelmend p
 
 ### Build setup
 
-This computer has no Microsoft C++ build tools, so the project uses Rust's self-contained GNU toolchain (`rust-toolchain.toml`), Rust's own linker, and a small stand-in for one missing GNU tool (`tools/dlltool`). `.cargo/config.toml` says why. With the Microsoft tools installed, all three could go.
+This computer has no Microsoft C++ build tools, so the project uses Rust's self-contained GNU toolchain (`rust-toolchain.toml`), Rust's own linker, and a small stand-in for one missing GNU tool (`tools/dlltool`). `setup.ps1` prepares a computer and says why. With the Microsoft tools installed, all three could go.
 
 ## Room for deep mode
 

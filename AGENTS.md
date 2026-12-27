@@ -17,9 +17,10 @@ The reasons behind the behaviour are in [the design document](docs/superpowers/s
 
 ## Commands
 
-Run these in the project folder. `rust-toolchain.toml` picks the toolchain.
+On a new computer, run the setup script first (see "Build setup"). Run these in the project folder; `rust-toolchain.toml` picks the toolchain.
 
 ```
+powershell -ExecutionPolicy Bypass -File setup.ps1
 cargo run --release              start the app (file paths can follow --)
 cargo build --release            target/release/reelmend.exe
 cargo test                       all tests
@@ -32,9 +33,9 @@ Run all tests before calling a change done. Clippy still gives a few style warni
 
 ## Build setup
 
-This computer has no Microsoft C++ build tools, so the usual `msvc` toolchain can't link here. The project uses `stable-x86_64-pc-windows-gnu` with Rust's own linker and a small replacement for `dlltool`. `.cargo/config.toml` explains why.
+The project builds without Microsoft's C++ build tools, which the usual `msvc` toolchain needs. It uses `stable-x86_64-pc-windows-gnu` with Rust's own linker and a small replacement for `dlltool`. `setup.ps1` explains why.
 
-- On a new computer, install the toolchain with `rustup`, run `cargo build --release` in `tools/dlltool`, and correct the two full paths in `.cargo/config.toml`. The same goes for moving or renaming the project folder.
+- `setup.ps1` installs the toolchain, builds `tools/dlltool` and writes `.cargo/config.toml`, which holds full paths and so isn't in git. It needs `rustup`. Run it again after moving or renaming the project folder. To change that config, edit the script.
 - Libraries that compile C or C++ won't build. Choose pure Rust ones.
 - `Cargo.lock` holds `futures-util` at 0.3.32, because 0.3.34 needed a package that wasn't published yet. If `cargo update` breaks the build, check that first.
 
