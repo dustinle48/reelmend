@@ -44,7 +44,9 @@ The project builds without Microsoft's C++ build tools, which the usual `msvc` t
 
 | File | What it does |
 |---|---|
-| `src/main.rs` | The window and its background jobs |
+| `src/main.rs` | The window, and the videos that are repaired together |
+| `src/row.rs` | One video in the list: its jobs, its group and how it is drawn |
+| `src/look.rs` | Fonts, colours, icons and shared buttons |
 | `src/repair.rs` | What the window calls: `check`, `repair`, `salvage`, `Clip`, and saving |
 | `src/indexed.rs` | Files that still have their index: checks each frame, finds footage that moved |
 | `src/salvage.rs` | Files without an index: scans for footage, using settings from a healthy clip |
@@ -69,6 +71,7 @@ Words used in the code:
 
 - `tests/common/mod.rs` makes clips with Windows' own encoders and plays results with its decoders, so the tests need Windows with H.264 and HEVC support. Clips are kept in `target/clips`; delete them after changing how they are made.
 - `tests/frames.rs` checks that healthy frames pass and damaged ones don't.
+- The rules behind the window (groups, progress, wording) have their tests in `src/main.rs`, `src/row.rs` and `src/look.rs`. How it looks isn't tested: start it and look, in light and dark.
 - `tests/repair.rs` damages clips on purpose and compares each saved frame with the original. Add a case here for every repair bug, and see it fail before fixing it.
 
 ## Where things stand

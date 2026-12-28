@@ -108,29 +108,27 @@ Which way up a video was filmed is stored in the index, so it is lost too. The a
 
 ### The window
 
-One window. Drag files in or use "Add videos…". Checking and repairing run in the background with progress and Cancel.
+One window. Drag files in or use "Add videos". Checking and repairing run in the background with progress and Cancel.
 
 ```
 ┌ Reelmend ─────────────────────────────────────────────────┐
-│ [Add videos…]  or drag them into this window              │
-│ Save repaired videos: [Change…]  next to each original    │
-│ Videos were lost from: [Choose…]                          │
+│ 12 videos                                  [+ Add videos] │
 ├───────────────────────────────────────────────────────────┤
-│ holiday.mp4                                      [Remove] │
-│ Can be repaired: about 3:12 of 4:50.                      │
-│                                                           │
-│ IMG_0042.MOV                                     [Remove] │
-│ Ready to repair.                                          │
-│ Healthy clip: beach.MOV [Choose clip…] Rotate: [90° right]│
-│                                                           │
-│ WP_0007.mp4                                      [Remove] │
-│ Looks fine. This was a quick check.         [Check fully] │
+│ 3 MP4 videos need a healthy one from the same phone       │
+│                                    [Choose healthy video] │
+│ Needs you 3                                               │
+│ > ! WP_0007.mp4  Needs a healthy video                  × │
+│ Ready 8                                                   │
+│ > ● holiday.mp4  Can save about 3:12 of 4:50            × │
+│ Done 1                                  [Remove finished] │
+│ > ✓ beach.mp4    Looks fine (quick check)  [Check fully] × │
 ├───────────────────────────────────────────────────────────┤
-│ [Repair 2 videos]  Your originals are never changed.      │
+│ Save to: [Next to originals]   Lost from: [Choose a drive]│
+│ Your originals are never changed.       [Repair 8 videos] │
 └───────────────────────────────────────────────────────────┘
 ```
 
-After a repair, the row shows how much was saved, what was cut and a link to the new file. When the index is lost, the total length isn't known, so the row lists each saved part with its length.
+Videos are grouped by what they need next. After a repair, the row says how much was saved and how many parts were cut out, and opens to show the details and links to the new files. When the index is lost, the total length isn't known, and the row says so. See [the window rework design](2026-12-28-window-rework-design.md) for the reasons.
 
 ## Constraints
 

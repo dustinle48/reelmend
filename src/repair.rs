@@ -127,7 +127,7 @@ fn keep_off(lost_from: Option<&Drive>, folder: &Path) -> io::Result<()> {
     match lost_from {
         Some(drive) if drive.holds(folder)? => Err(io::Error::other(format!(
             "Nothing was saved, because the copy would go on {}, the drive your videos were lost \
-             from. Choose a folder on another drive at the top, next to \"Save repaired videos\".",
+             from. Choose a folder on another drive at the bottom, next to \"Save to\".",
             drive.name()
         ))),
         _ => Ok(()),
