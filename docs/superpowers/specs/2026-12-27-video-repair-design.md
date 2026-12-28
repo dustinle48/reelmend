@@ -101,6 +101,7 @@ Which way up a video was filmed is stored in the index, so it is lost too. The a
 
 - The original is only ever opened for reading.
 - The user chooses the folder for repaired videos. Until they do, copies go next to the original. The app remembers the folder **(my call)**.
+- The user can say which drive the videos were lost from. Nothing is saved on that drive. See [the source drive design](2026-12-28-source-drive-design.md).
 - Files are named `<name>_repaired.<same extension>`. Separate stretches add `_part1`, `_part2` and so on, in the order they appear in the broken file. If a name is taken, a number is added. Nothing is ever overwritten.
 - A copy is written under a temporary name and renamed when complete. Cancelling or failing leaves no partial file **(my call)**.
 - Date recorded and rotation are kept when the index has them. The iPhone's extra metadata track is dropped **(my call)**.
@@ -113,6 +114,7 @@ One window. Drag files in or use "Add videos…". Checking and repairing run in 
 ┌ Reelmend ─────────────────────────────────────────────────┐
 │ [Add videos…]  or drag them into this window              │
 │ Save repaired videos: [Change…]  next to each original    │
+│ Videos were lost from: [Choose…]                          │
 ├───────────────────────────────────────────────────────────┤
 │ holiday.mp4                                      [Remove] │
 │ Can be repaired: about 3:12 of 4:50.                      │

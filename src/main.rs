@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
+use reelmend::drive::Drive;
 use reelmend::progress::Progress;
 use reelmend::repair::{Clip, Outcome, State, check, repair, salvage};
 use std::io;
@@ -28,6 +29,11 @@ fn main() -> eframe::Result {
 struct App {
     /// Where repaired videos go. `None`: next to each original.
     folder: Option<PathBuf>,
+    /// Where the videos were before they were recovered. Nothing is saved there.
+    /// Not remembered: Windows can give its letter to another drive.
+    lost_from: Option<Drive>,
+    /// The drives to choose from, as they were when the menu was opened.
+    drives: Vec<Drive>,
     rows: Vec<Row>,
 }
 
@@ -72,6 +78,8 @@ impl App {
             .map(PathBuf::from);
         let mut app = Self {
             folder,
+            lost_from: None,
+            drives: Vec::new(),
             rows: Vec::new(),
         };
         app.add(std::env::args_os().skip(1).map(PathBuf::from));
@@ -121,7 +129,7 @@ impl App {
             .iter_mut()
             .filter(|r| matches!(r.job, Some(Job::Waiting(_))));
         for row in waiting.take(JOBS_AT_ONCE.saturating_sub(running)) {
-            row.start(self.folder.as_deref());
+            row.start(self.folder.as_deref(), self.lost_from.clone());
         }
     }
 
@@ -154,7 +162,41 @@ impl App {
                 .map_or("next to each original".into(), |f| f.display().to_string());
             ui.add(egui::Label::new(RichText::new(place).strong()).truncate());
         });
+        ui.add_space(4.0);
+        // A running repair already has its folder, so a new choice would come too late.
+        let repairing = self.rows.iter().any(Row::is_repairing);
+        ui.add_enabled_ui(!repairing, |ui| self.lost_from(ui))
+            .response
+            .on_disabled_hover_text("You can change this when the repairs are done.");
         ui.add_space(8.0);
+    }
+
+    fn lost_from(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label("Videos were lost from:");
+            let menu = ui.menu_button("Choose…", |ui| {
+                // The menu gets its width before the drives are listed.
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                for drive in &self.drives {
+                    if ui.button(drive.name()).clicked() {
+                        self.lost_from = Some(drive.clone());
+                        ui.close();
+                    }
+                }
+            });
+            if menu.response.clicked() {
+                self.drives = Drive::list();
+            }
+            if let Some(name) = self.lost_from.as_ref().map(Drive::name) {
+                ui.strong(name);
+                if ui.button("Clear").clicked() {
+                    self.lost_from = None;
+                }
+                ui.weak("Nothing will be saved there.");
+            } else {
+                ui.weak("Choose the drive to make sure nothing is saved there.");
+            }
+        });
     }
 
     fn bottom(&mut self, ui: &mut egui::Ui) {
@@ -260,6 +302,16 @@ impl Row {
             }
     }
 
+    fn is_repairing(&self) -> bool {
+        matches!(
+            self.job,
+            Some(Job::Running {
+                task: Task::Repair,
+                ..
+            })
+        )
+    }
+
     /// The file name extension, which tells iPhone videos from others.
     fn kind(&self) -> String {
         self.path
@@ -275,7 +327,7 @@ impl Row {
         self.result = None;
     }
 
-    fn start(&mut self, folder: Option<&Path>) {
+    fn start(&mut self, folder: Option<&Path>, lost_from: Option<Drive>) {
         let Some(Job::Waiting(task)) = self.job.take() else {
             return;
         };
@@ -302,9 +354,12 @@ impl Row {
                 (Task::Check, _) => check(&path, &reported).map(Done::Checked),
                 (Task::OpenClip(path), _) => Clip::open(&path).map(Done::Opened),
                 (Task::Repair, Some(clip)) => {
-                    salvage(&path, &clip, turns, &folder, &reported).map(Done::Repaired)
+                    salvage(&path, &clip, turns, &folder, lost_from.as_ref(), &reported)
+                        .map(Done::Repaired)
                 }
-                (Task::Repair, None) => repair(&path, &folder, &reported).map(Done::Repaired),
+                (Task::Repair, None) => {
+                    repair(&path, &folder, lost_from.as_ref(), &reported).map(Done::Repaired)
+                }
             };
             let _ = sender.send(result);
         });
@@ -566,6 +621,8 @@ fn explain(error: &io::Error) -> String {
         }
         io::ErrorKind::StorageFull => "The disk you're saving to is full.".into(),
         io::ErrorKind::InvalidData => "This isn't a video the app can handle.".into(),
+        // Already written for the user.
+        io::ErrorKind::Other => error.to_string(),
         _ => format!("It can't be read or saved: {error}"),
     }
 }

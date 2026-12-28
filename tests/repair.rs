@@ -2,6 +2,7 @@
 mod common;
 use common::*;
 use reelmend::container::{Content, Movie, NewFrame, NewMovie, Track, find_index};
+use reelmend::drive::Drive;
 use reelmend::progress::Progress;
 use reelmend::repair::{Clip, Outcome, State, check, repair, salvage};
 use reelmend::source::{FileSource, Reader};
@@ -149,7 +150,7 @@ fn with_index(
         matches!(state, State::Repairable { .. }),
         "{name} {codec:?}: {state:?}"
     );
-    let outcome = repair(&path, &folder, &Progress::default()).unwrap();
+    let outcome = repair(&path, &folder, None, &Progress::default()).unwrap();
     assert_eq!(outcome.saved.len(), 1);
     let saved = &outcome.saved[0].path;
     let (found, expected) = (trace(saved, original), original.survivors(lost));
@@ -188,7 +189,7 @@ fn healthy_file_is_left_alone() {
         let (path, folder) = broken(&format!("healthy-{codec:?}"), "mp4", &original.data);
         assert_eq!(check(&path, &Progress::default()).unwrap(), State::Fine);
         assert!(
-            repair(&path, &folder, &Progress::default())
+            repair(&path, &folder, None, &Progress::default())
                 .unwrap()
                 .saved
                 .is_empty()
@@ -249,7 +250,7 @@ fn damaged_sound_becomes_silence() {
         data[frame.offset as usize..][..frame.size as usize].fill(0x5A);
     }
     let (path, folder) = broken("sound", "mp4", &data);
-    let outcome = repair(&path, &folder, &Progress::default()).unwrap();
+    let outcome = repair(&path, &folder, None, &Progress::default()).unwrap();
     let saved = &outcome.saved[0].path;
     assert_eq!(
         trace(saved, &original).len(),
@@ -279,6 +280,7 @@ fn without_index(
         &clip,
         clip.quarter_turns(),
         &folder,
+        None,
         &Progress::default(),
     )
     .unwrap();
@@ -382,7 +384,7 @@ fn existing_files_are_never_replaced() {
     data[400 * CLUSTER..410 * CLUSTER].fill(0x33);
     let (path, folder) = broken("names", "mp4", &data);
     std::fs::write(folder.join("video_repaired.mp4"), b"mine").unwrap();
-    let outcome = repair(&path, &folder, &Progress::default()).unwrap();
+    let outcome = repair(&path, &folder, None, &Progress::default()).unwrap();
     assert_eq!(outcome.saved[0].path, folder.join("video_repaired_2.mp4"));
     assert_eq!(
         std::fs::read(folder.join("video_repaired.mp4")).unwrap(),
@@ -393,7 +395,7 @@ fn existing_files_are_never_replaced() {
     let progress = Progress::default();
     progress.cancel();
     assert_eq!(
-        repair(&path, &folder, &progress).unwrap_err().kind(),
+        repair(&path, &folder, None, &progress).unwrap_err().kind(),
         std::io::ErrorKind::Interrupted
     );
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 3);
@@ -550,12 +552,31 @@ fn iphone_like_mov() {
 }
 
 #[test]
+fn nothing_is_saved_on_the_drive_the_videos_were_lost_from() {
+    let mut data = load(&clip(Codec::H264, 1, 6)).data;
+    data[400 * CLUSTER..410 * CLUSTER].fill(0x33);
+    let (path, folder) = broken("lost-from", "mp4", &data);
+    let drive = Drive::list()
+        .into_iter()
+        .find(|d| d.holds(&folder).unwrap());
+    let healthy = Clip::open(&clip(Codec::H264, 3, 6)).unwrap().unwrap();
+    let progress = Progress::default();
+    for result in [
+        repair(&path, &folder, drive.as_ref(), &progress),
+        salvage(&path, &healthy, 0, &folder, drive.as_ref(), &progress),
+    ] {
+        assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::Other);
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+    }
+}
+
+#[test]
 fn the_picture_can_be_turned() {
     let original = load(&clip(Codec::H264, 1, 6));
     let (path, folder) = broken("turned", "mp4", &original.data[..1_500_000]);
     for turns in 0..4 {
         let clip = Clip::open(&clip(Codec::H264, 3, 6)).unwrap().unwrap();
-        let outcome = salvage(&path, &clip, turns, &folder, &Progress::default()).unwrap();
+        let outcome = salvage(&path, &clip, turns, &folder, None, &Progress::default()).unwrap();
         assert_eq!(
             Clip::open(&outcome.saved[0].path)
                 .unwrap()
@@ -594,7 +615,7 @@ fn random_damage() {
         .concat();
         let expected = original.survivors(&lost);
         let (path, folder) = broken(&format!("random-{round}"), "mp4", &data);
-        let outcome = repair(&path, &folder, &Progress::default()).unwrap();
+        let outcome = repair(&path, &folder, None, &Progress::default()).unwrap();
         assert_eq!(
             trace(&outcome.saved[0].path, &original),
             expected,
@@ -624,7 +645,7 @@ fn whole_footage_in_a_broken_file() {
             matches!(state, State::Repairable { kept, total } if kept == total),
             "{name}: {state:?}"
         );
-        let outcome = repair(&path, &folder, &Progress::default()).unwrap();
+        let outcome = repair(&path, &folder, None, &Progress::default()).unwrap();
         let saved = &outcome.saved.first().expect("nothing was saved").path;
         assert_eq!(trace(saved, &original), everything, "{name}");
         check_playable(saved);
@@ -642,7 +663,7 @@ fn cancelling_while_saving_leaves_nothing() {
     for _ in 0..20 {
         let progress = Progress::default();
         let result = std::thread::scope(|s| {
-            let job = s.spawn(|| repair(&path, &folder, &progress));
+            let job = s.spawn(|| repair(&path, &folder, None, &progress));
             while !partial.exists() && !job.is_finished() {
                 std::hint::spin_loop();
             }

@@ -8,6 +8,7 @@ The reasons behind the behaviour are in [the design document](docs/superpowers/s
 
 - Originals are only ever opened for reading.
 - Never overwrite an existing file. All saving goes through `save` in `src/repair.rs`: it reserves a free name, writes to `.partial`, then renames.
+- Never save on the drive the user says the videos were lost from. `repair` and `salvage` refuse before doing anything.
 - Never re-encode. Saved pictures and sound are copied byte for byte; the only thing made up is silent sound.
 - Never present another video's footage as part of this one. Without an index, stretches are saved as separate files and never joined.
 - Say honestly what was lost. "Looks fine" comes from a quick check and must not claim more.
@@ -50,6 +51,7 @@ The project builds without Microsoft's C++ build tools, which the usual `msvc` t
 | `src/codec.rs` | Decides whether bytes are real footage, by structure and by decoding |
 | `src/container.rs` | Reads and writes the MP4/MOV index |
 | `src/source.rs` | Where bytes come from. Keep it separate: "deep mode" will read a whole drive through it |
+| `src/drive.rs` | Lists the drives and says which one a folder is on |
 | `src/progress.rs` | Progress and cancelling |
 
 Words used in the code:

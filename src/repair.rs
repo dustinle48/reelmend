@@ -2,6 +2,7 @@
 
 use crate::codec::{SoundChecker, VideoChecker};
 use crate::container::{Movie, NewMovie, find_index};
+use crate::drive::Drive;
 use crate::progress::Progress;
 use crate::source::{FileSource, Reader};
 use crate::{indexed, salvage};
@@ -120,8 +121,27 @@ impl Clip {
     }
 }
 
+/// Saving on the drive the videos were lost from could overwrite what is left
+/// of them.
+fn keep_off(lost_from: Option<&Drive>, folder: &Path) -> io::Result<()> {
+    match lost_from {
+        Some(drive) if drive.holds(folder)? => Err(io::Error::other(format!(
+            "Nothing was saved, because the copy would go on {}, the drive your videos were lost \
+             from. Choose a folder on another drive at the top, next to \"Save repaired videos\".",
+            drive.name()
+        ))),
+        _ => Ok(()),
+    }
+}
+
 /// Repairs a file that still has its index. Saves nothing if no damage is found.
-pub fn repair(path: &Path, folder: &Path, progress: &Progress) -> io::Result<Outcome> {
+pub fn repair(
+    path: &Path,
+    folder: &Path,
+    lost_from: Option<&Drive>,
+    progress: &Progress,
+) -> io::Result<Outcome> {
+    keep_off(lost_from, folder)?;
     let source = FileSource::open(path)?;
     let movie = open_index(&source)?.ok_or(io::ErrorKind::InvalidData)?;
     let findings = indexed::examine(&source, &movie, true, progress)?;
@@ -166,8 +186,10 @@ pub fn salvage(
     clip: &Clip,
     turns: u8,
     folder: &Path,
+    lost_from: Option<&Drive>,
     progress: &Progress,
 ) -> io::Result<Outcome> {
+    keep_off(lost_from, folder)?;
     let source = FileSource::open(path)?;
     let mut clip = clip.clone();
     if turns != clip.quarter_turns() {
